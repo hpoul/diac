@@ -11,6 +11,7 @@ analyzer:
   exclude:
     - test/*.mocks.dart
     - lib/**/*.g.dart
+    - build/**
   language:
     strict-casts: true
     strict-raw-types: true

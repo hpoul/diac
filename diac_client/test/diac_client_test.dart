@@ -11,6 +11,7 @@ import 'package:logging/logging.dart';
 import 'package:logging_appenders/logging_appenders.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 // ignore: depend_on_referenced_packages
@@ -136,15 +137,9 @@ void main() {
       await diacClient.dispose();
     });
     test('action expression', () async {
-      // ignore: missing_required_param
-      when(urlLauncher.launch(any,
-              useSafariVC: anyNamed('useSafariVC'),
-              useWebView: anyNamed('useWebView'),
-              enableJavaScript: anyNamed('enableJavaScript'),
-              enableDomStorage: anyNamed('enableDomStorage'),
-              universalLinksOnly: anyNamed('universalLinksOnly'),
-              headers: anyNamed('headers')))
-          .thenAnswer((realInvocation) async => true);
+      when(
+        urlLauncher.launchUrl(any, any),
+      ).thenAnswer((realInvocation) async => true);
       final diac = DiacBloc(
         opts: DiacOpts(
           endpointUrl: '',
@@ -178,15 +173,10 @@ void main() {
       );
       final message = await diac.messageForLabel('x').first;
       await diac.triggerMessageAction(
-          message: message, action: message.message.actions[0]);
-      final args = verify(urlLauncher.launch(captureAny,
-              useSafariVC: anyNamed('useSafariVC'),
-              useWebView: anyNamed('useWebView'),
-              enableJavaScript: anyNamed('enableJavaScript'),
-              enableDomStorage: anyNamed('enableDomStorage'),
-              universalLinksOnly: anyNamed('universalLinksOnly'),
-              headers: anyNamed('headers')))
-          .captured;
+        message: message,
+        action: message.message.actions[0],
+      );
+      final args = verify(urlLauncher.launchUrl(captureAny, any)).captured;
       final uri = args[0] as String?;
       expect(uri, isNotNull);
       expect(uri, 'https://authpass.app/page?testValue=first&nextValue=5');
@@ -206,27 +196,24 @@ class TestUtil {
     // Mock out the MethodChannel for the path_provider plugin.
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
-            const MethodChannel('plugins.flutter.io/path_provider'),
-            (MethodCall methodCall) async {
-      // If you're getting the apps documents directory, return the path to the
-      // temp directory on the test environment instead.
-      if (methodCall.method == 'getApplicationDocumentsDirectory') {
-        _logger.info('Using app directory $directory');
-        return directory.path;
-      }
-      return null;
-    });
+          const MethodChannel('plugins.flutter.io/path_provider'),
+          (MethodCall methodCall) async {
+            // If you're getting the apps documents directory, return the path to the
+            // temp directory on the test environment instead.
+            if (methodCall.method == 'getApplicationDocumentsDirectory') {
+              _logger.info('Using app directory $directory');
+              return directory.path;
+            }
+            return null;
+          },
+        );
 
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-            const MethodChannel('plugins.flutter.io/package_info'),
-            (call) async {
-      return {
-        'appName': 'testDiac',
-        'packageName': 'design.codeux.diac.test',
-        'version': '0.0.1',
-        'buildNumber': '0',
-      };
-    });
+    PackageInfo.setMockInitialValues(
+      appName: 'testDiac',
+      packageName: 'design.codeux.diac.test',
+      version: '0.0.1',
+      buildNumber: '0',
+      buildSignature: '',
+    );
   }
 }
