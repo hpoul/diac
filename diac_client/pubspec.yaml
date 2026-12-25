@@ -5,8 +5,8 @@ homepage: https://github.com/hpoul/diac
 publish_to: none
 
 environment:
-  # required by json_serializable
-  sdk: '>=3.8.0 <4.0.0'
+  # required by json_annotation
+  sdk: '>=3.9.0 <4.0.0'
 
 dependencies:
   flutter:
